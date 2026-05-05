@@ -1,0 +1,30 @@
+[project]
+title = Color Drop
+version = 1.0
+
+[display]
+width = 480
+height = 800
+high_dpi = 1
+update_frequency = 60
+variable_dt = 1
+
+[bootstrap]
+main_collection = /main.collection
+
+[render]
+default_clear_color_red = 0.08
+default_clear_color_green = 0.08
+default_clear_color_blue = 0.12
+default_clear_color_alpha = 1.0
+
+[input]
+game_binding = /input/game.input_binding
+use_mouse = 1
+use_touch = 1
+
+[library]
+include_dirs =
+
+[dependencies]
+url = https://github.com/indiesoftby/extension-yandex-games/archive/master.zip

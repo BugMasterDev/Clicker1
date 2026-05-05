@@ -1,0 +1,35 @@
+script: "/gui/game_over.script"
+nodes {
+  id: "overlay"
+  type: TYPE_BOX
+  size { x: 480 y: 800 z: 0 }
+  color { x: 0 y: 0 z: 0 w: 0.7 }
+}
+nodes {
+  id: "title"
+  type: TYPE_TEXT
+  parent: "overlay"
+  position { x: 240 y: 500 z: 0 }
+  text: "Game Over"
+}
+nodes {
+  id: "best_text"
+  type: TYPE_TEXT
+  parent: "overlay"
+  position { x: 240 y: 440 z: 0 }
+  text: "Best: 0"
+}
+nodes {
+  id: "restart_btn"
+  type: TYPE_BOX
+  parent: "overlay"
+  position { x: 240 y: 330 z: 0 }
+  size { x: 220 y: 60 z: 0 }
+}
+nodes {
+  id: "continue_btn"
+  type: TYPE_BOX
+  parent: "overlay"
+  position { x: 240 y: 250 z: 0 }
+  size { x: 220 y: 60 z: 0 }
+}

@@ -1,0 +1,9 @@
+-- Точка входа: инициализация Yandex SDK.
+local yagames = require("yagames.yagames")
+
+function init(self)
+    -- Инициализируем SDK и запускаем игровой цикл после готовности.
+    yagames.init(function()
+        print("Yandex SDK initialized")
+    end)
+end

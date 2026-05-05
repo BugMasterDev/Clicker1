@@ -1,0 +1,55 @@
+-- Скрипт спавнера: создаёт падающие фигуры и масштабирует сложность.
+local const = require("scripts.const")
+
+local function schedule_spawn(self)
+    -- Перезапускаем таймер появления следующей фигуры.
+    if self.spawn_timer then
+        timer.cancel(self.spawn_timer)
+    end
+    self.spawn_timer = timer.delay(self.current_interval, false, function()
+        msg.post("#", "spawn_figure")
+        schedule_spawn(self)
+    end)
+end
+
+function init(self)
+    -- Начальные параметры сложности и таймера спавна.
+    self.current_interval = go.get(".", "min_spawn_interval")
+    self.current_speed = go.get(".", "current_speed")
+    self.active = true
+    msg.post(".", "acquire_input_focus")
+    schedule_spawn(self)
+end
+
+function on_message(self, message_id, message, sender)
+    -- Создаём новую фигуру по команде таймера.
+    if message_id == hash("spawn_figure") and self.active then
+        local color = const.COLORS[math.random(1, #const.COLORS)]
+        local x = math.random(30, const.LOGICAL_WIDTH - 30)
+        local pos = vmath.vector3(x, 1200, 0)
+        local id = factory.create("#figure_factory", pos)
+        msg.post(id, "setup", { color = color, fall_speed = self.current_speed })
+    elseif message_id == hash("increase_difficulty") then
+        -- Увеличиваем скорость падения и уменьшаем интервал спавна.
+        self.current_speed = math.min(self.current_speed + go.get(".", "speed_increment"), go.get(".", "max_speed"))
+        self.current_interval = math.max(self.current_interval - go.get(".", "interval_decrement"), go.get(".", "min_interval"))
+        if self.active then
+            schedule_spawn(self)
+        end
+    elseif message_id == hash("stop_spawn") then
+        -- Полностью останавливаем спавн фигур при окончании игры.
+        self.active = false
+        if self.spawn_timer then
+            timer.cancel(self.spawn_timer)
+            self.spawn_timer = nil
+        end
+    elseif message_id == hash("start_spawn") then
+        -- Возобновляем спавн после рестарта/продолжения.
+        self.active = true
+        schedule_spawn(self)
+    elseif message_id == hash("reset_difficulty") then
+        -- Возвращаем параметры сложности в стартовые значения.
+        self.current_interval = go.get(".", "min_spawn_interval")
+        self.current_speed = go.get(".", "current_speed")
+    end
+end

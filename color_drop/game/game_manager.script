@@ -1,0 +1,69 @@
+-- Центральный менеджер: счёт, жизни, рекорд, game over и продолжение после рекламы.
+local SAVE_ID = "color_drop_save"
+
+local function update_hud(self)
+    msg.post("/hud#hud", "set_score", { score = self.score })
+    msg.post("/hud#hud", "set_lives", { lives = self.lives })
+end
+
+local function load_highscore(self)
+    local data = sys.load(SAVE_ID)
+    self.highscore = data.highscore or 0
+end
+
+local function save_highscore(self)
+    sys.save(SAVE_ID, { highscore = self.highscore })
+end
+
+local function game_over(self)
+    msg.post("/spawner", "stop_spawn")
+    if self.score > self.highscore then
+        self.highscore = self.score
+        save_highscore(self)
+    end
+    msg.post("/game_over#game_over", "show_game_over", { score = self.score, highscore = self.highscore })
+    msg.post("/game_over", "enable")
+
+    -- Отправка результата в лидерборд через Yandex SDK (если доступен).
+    local ok, yagames = pcall(require, "yagames.yagames")
+    if ok and yagames and yagames.set_leaderboard_score then
+        yagames.set_leaderboard_score("main", self.score)
+    end
+end
+
+function init(self)
+    self.lives = go.get(".", "lives")
+    self.score = go.get(".", "score")
+    self.highscore = go.get(".", "highscore")
+    load_highscore(self)
+    update_hud(self)
+    msg.post("/game_over", "disable")
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("score") then
+        self.score = self.score + 1
+        update_hud(self)
+        if self.score % 10 == 0 then
+            msg.post("/spawner", "increase_difficulty")
+        end
+    elseif message_id == hash("life_lost") then
+        self.lives = self.lives - 1
+        update_hud(self)
+        if self.lives <= 0 then
+            game_over(self)
+        end
+    elseif message_id == hash("restart") then
+        self.score = 0
+        self.lives = 3
+        update_hud(self)
+        msg.post("/game_over", "disable")
+        msg.post("/spawner", "reset_difficulty")
+        msg.post("/spawner", "start_spawn")
+    elseif message_id == hash("continue_game") then
+        self.lives = 3
+        update_hud(self)
+        msg.post("/game_over", "disable")
+        msg.post("/spawner", "start_spawn")
+    end
+end

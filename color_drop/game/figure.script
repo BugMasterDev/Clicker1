@@ -1,0 +1,93 @@
+-- Скрипт падающей фигуры: движение, перетаскивание и проверка попадания в корзину.
+local const = require("scripts.const")
+
+local COLORS = {
+    red = vmath.vector4(1.0, 0.266, 0.266, 1.0),
+    blue = vmath.vector4(0.266, 0.533, 1.0, 1.0),
+    yellow = vmath.vector4(1.0, 0.8, 0.0, 1.0)
+}
+
+local function inside_rect(px, py, r)
+    return px >= r.x and px <= (r.x + r.w) and py >= r.y and py <= (r.y + r.h)
+end
+
+local function detect_basket(pos)
+    for name, rect in pairs(const.BASKETS) do
+        if inside_rect(pos.x, pos.y, rect) then
+            return name
+        end
+    end
+    return nil
+end
+
+function init(self)
+    -- Устанавливаем значения по умолчанию и включаем ввод.
+    self.color = go.get(".", "color") ~= "" and go.get(".", "color") or "red"
+    self.fall_speed = go.get(".", "fall_speed")
+    self.is_dragged = false
+    self.drag_offset = vmath.vector3()
+    sprite.set_constant("#sprite", "tint", COLORS[self.color] or COLORS.red)
+    msg.post(".", "acquire_input_focus")
+end
+
+function update(self, dt)
+    -- Автоматическое падение вниз, если фигуру не держат пальцем/мышкой.
+    if not self.is_dragged then
+        local pos = go.get_position()
+        pos.y = pos.y - self.fall_speed * dt
+        go.set_position(pos)
+    end
+
+    local p = go.get_position()
+    if p.y < -50 or p.x < 0 or p.x > const.LOGICAL_WIDTH then
+        -- Потеря жизни, если фигура вышла за границы игрового поля.
+        msg.post("/game_manager", "life_lost")
+        go.delete()
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    -- Принимаем стартовые параметры сразу после создания фабрикой.
+    if message_id == hash("setup") then
+        self.color = message.color or self.color
+        self.fall_speed = message.fall_speed or self.fall_speed
+        sprite.set_constant("#sprite", "tint", COLORS[self.color] or COLORS.red)
+    end
+end
+
+function on_input(self, action_id, action)
+    -- Обрабатываем единый action touch для мыши и тача.
+    if action_id ~= hash("touch") then
+        return false
+    end
+
+    local pos = go.get_position()
+    local half = 32
+    local inside = action.x >= pos.x - half and action.x <= pos.x + half and action.y >= pos.y - half and action.y <= pos.y + half
+
+    if action.pressed and inside then
+        -- Начинаем перетаскивание и запоминаем смещение до центра фигуры.
+        self.is_dragged = true
+        self.drag_offset = vmath.vector3(pos.x - action.x, pos.y - action.y, 0)
+        return true
+    elseif self.is_dragged and action.released then
+        -- Завершаем перетаскивание: считаем попадание в корзину по позиции отпускания.
+        self.is_dragged = false
+        local basket = detect_basket(pos)
+        if basket and basket == self.color then
+            msg.post("/game_manager", "score")
+        else
+            msg.post("/game_manager", "life_lost")
+        end
+        go.animate("position.y", go.PLAYBACK_ONCE_FORWARD, pos.y - 30, go.EASING_INBACK, 0.08, 0, function()
+            go.delete()
+        end)
+        return true
+    elseif self.is_dragged then
+        -- Во время движения следуем за указателем с учётом смещения.
+        go.set_position(vmath.vector3(action.x, action.y, pos.z) + self.drag_offset)
+        return true
+    end
+
+    return false
+end
