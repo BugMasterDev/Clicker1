@@ -1,0 +1,50 @@
+-- Скрипт экрана конца игры: отображение рекорда и кнопки restart/continue(ad).
+local yagames = require("yagames.yagames")
+
+local function point_in_node(node, x, y)
+    local p = gui.get_position(node)
+    local s = gui.get_size(node)
+    return x >= p.x - s.x * 0.5 and x <= p.x + s.x * 0.5 and y >= p.y - s.y * 0.5 and y <= p.y + s.y * 0.5
+end
+
+function init(self)
+    -- Кэшируем основные узлы и скрываем экран при запуске.
+    self.root = gui.get_node("overlay")
+    self.best_text = gui.get_node("best_text")
+    self.restart_btn = gui.get_node("restart_btn")
+    self.continue_btn = gui.get_node("continue_btn")
+    gui.set_enabled(self.root, false)
+end
+
+function on_message(self, message_id, message, sender)
+    -- Показываем/скрываем экран конца игры и обновляем рекорд.
+    if message_id == hash("show_game_over") then
+        gui.set_text(self.best_text, "Best: " .. tostring(message.highscore or 0))
+        gui.set_enabled(self.root, true)
+    elseif message_id == hash("hide_game_over") then
+        gui.set_enabled(self.root, false)
+    end
+end
+
+function on_input(self, action_id, action)
+    -- Обрабатываем нажатия по кнопкам на экране game over.
+    if action_id ~= hash("touch") or not action.released or not gui.is_enabled(self.root) then
+        return false
+    end
+
+    if point_in_node(self.restart_btn, action.x, action.y) then
+        msg.post("/game_manager", "restart")
+        return true
+    end
+
+    if point_in_node(self.continue_btn, action.x, action.y) then
+        yagames.show_rewarded_video(function(result)
+            if result == "rewarded" then
+                msg.post("/game_manager", "continue_game")
+            end
+        end)
+        return true
+    end
+
+    return false
+end

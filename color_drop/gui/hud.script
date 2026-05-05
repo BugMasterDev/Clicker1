@@ -1,0 +1,20 @@
+-- HUD скрипт: показывает текущий счёт и количество жизней.
+
+local function format_lives(lives)
+    return string.rep("♥", math.max(lives, 0))
+end
+
+function init(self)
+    -- Инициализируем стартовые подписи HUD.
+    gui.set_text(gui.get_node("score_text"), "Score: 0")
+    gui.set_text(gui.get_node("lives_text"), "Lives: ♥♥♥")
+end
+
+function on_message(self, message_id, message, sender)
+    -- Обновляем текст счёта по сообщению от game_manager.
+    if message_id == hash("set_score") then
+        gui.set_text(gui.get_node("score_text"), "Score: " .. tostring(message.score or 0))
+    elseif message_id == hash("set_lives") then
+        gui.set_text(gui.get_node("lives_text"), "Lives: " .. format_lives(message.lives or 0))
+    end
+end

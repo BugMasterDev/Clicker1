@@ -1,0 +1,13 @@
+script: "/gui/hud.script"
+nodes {
+  id: "score_text"
+  type: TYPE_TEXT
+  position { x: 110 y: 760 z: 0 }
+  text: "Score: 0"
+}
+nodes {
+  id: "lives_text"
+  type: TYPE_TEXT
+  position { x: 360 y: 760 z: 0 }
+  text: "Lives: ♥♥♥"
+}
